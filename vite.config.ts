@@ -1,12 +1,31 @@
 /// <reference types="vitest/config" />
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import { fileURLToPath, URL } from 'node:url';
 
 // GMAO TSP3 — A.AZIMAT
-export default defineConfig({
-  base: process.env.VITE_BASE_PATH ?? '/',
+
+// Configuration Supabase publique. Accepte aussi les noms créés par l'intégration Vercel ↔ Supabase
+// (NEXT_PUBLIC_SUPABASE_*, SUPABASE_URL / SUPABASE_ANON_KEY). Seules l'URL et la clé PUBLIQUE sont lues.
+export default defineConfig(({ mode }) => {
+  // .env, .env.local… puis variables du système / de Vercel (prioritaires)
+  const env: Record<string, string | undefined> = { ...loadEnv(mode, process.cwd(), ''), ...process.env };
+  const supabaseUrl = env.VITE_SUPABASE_URL || env.NEXT_PUBLIC_SUPABASE_URL || env.SUPABASE_URL || '';
+  const supabaseKey = env.VITE_SUPABASE_PUBLISHABLE_KEY || env.VITE_SUPABASE_ANON_KEY || env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+    || env.NEXT_PUBLIC_SUPABASE_ANON_KEY || env.SUPABASE_PUBLISHABLE_KEY || env.SUPABASE_ANON_KEY || '';
+  const looksSecret = (k: string) => {
+    if (k.startsWith('sb_secret_')) return true;
+    try { return JSON.parse(Buffer.from(k.split('.')[1] ?? '', 'base64url').toString()).role === 'service_role'; } catch { return false; }
+  };
+  if (supabaseKey && looksSecret(supabaseKey)) throw new Error('La clé fournie au frontend est une clé secrète (service_role) : build refusé.');
+
+  return {
+  define: {
+    __SUPABASE_URL__: JSON.stringify(supabaseUrl),
+    __SUPABASE_KEY__: JSON.stringify(supabaseKey),
+  },
+  base: env.VITE_BASE_PATH || '/',
   plugins: [
     react(),
     VitePWA({
@@ -53,4 +72,5 @@ export default defineConfig({
     setupFiles: ['./src/test/setup.ts'],
     include: ['src/**/*.test.{ts,tsx}', 'scripts/**/*.test.ts'],
   },
+};
 });

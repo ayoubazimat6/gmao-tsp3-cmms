@@ -1,8 +1,9 @@
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from '@/types/database';
 
-const url = import.meta.env.VITE_SUPABASE_URL as string | undefined;
-const key = (import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? import.meta.env.VITE_SUPABASE_ANON_KEY) as string | undefined;
+// Valeurs injectées au build (vite.config.ts) depuis VITE_SUPABASE_* ou les variables de l'intégration Vercel
+const url = __SUPABASE_URL__ || undefined;
+const key = __SUPABASE_KEY__ || undefined;
 
 export const isConfigured = Boolean(url && key);
 
