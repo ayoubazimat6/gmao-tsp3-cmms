@@ -1,0 +1,39 @@
+# Dépendances / builds
+node_modules/
+dist/
+dev-dist/
+coverage/
+*.log
+.vite/
+
+# Secrets — ne jamais commiter
+.env
+.env.*
+!.env.example
+supabase/functions/.env
+*.pem
+*.key
+service-account*.json
+
+# Supabase CLI (état local)
+supabase/.temp/
+supabase/.branches/
+
+# Données industrielles réelles / exports — jamais dans Git
+local-data/
+reports/
+*.xlsx
+*.xlsm
+*.xls
+gmao_tsp3_export*.json
+user_data.js
+data.js
+*.sqlite
+*.dump
+backup-*.json
+
+# Divers
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
