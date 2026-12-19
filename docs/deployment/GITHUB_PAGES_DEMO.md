@@ -18,3 +18,12 @@ Une démo ne doit **jamais** contenir de donnée réelle et ne doit pas rendre c
    ```
 3. Publier `dist/` (dépôt public séparé ne contenant que le build, ou Vercel avec un projet « demo »). Ajouter `404.html` = copie de `index.html` pour les routes de la SPA sur Pages.
 4. Réinitialiser régulièrement la base de démo.
+
+## Publication automatique (workflow `pages.yml`)
+Le dépôt contient `.github/workflows/pages.yml`, qui compile et publie l'application à chaque push sur `main`, **seulement** si les variables ci-dessous existent.
+1. Settings → Pages → Source : **GitHub Actions**.
+2. Settings → Secrets and variables → Actions → onglet **Variables** : `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` (clé publique), `VITE_APP_ENV` (facultatif).
+3. Actions → « Publication GitHub Pages » → **Run workflow** (ou un push).
+4. Supabase → Authentication → URL Configuration : Site URL `https://<compte>.github.io/<dépôt>/`, Redirect URL `https://<compte>.github.io/<dépôt>/nouveau-mot-de-passe`.
+
+Note : GitHub Pages ne permet pas d'en-têtes HTTP personnalisés ; la CSP et les en-têtes de `vercel.json` ne s'y appliquent pas. Vercel reste recommandé pour la production.
