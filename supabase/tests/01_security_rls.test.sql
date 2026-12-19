@@ -1,6 +1,6 @@
 begin;
 \ir fixtures.inc
-select plan(16);
+select plan(18);
 
 -- F1. Anonyme : aucune donnée privée
 set local role anon;
@@ -62,6 +62,17 @@ select pg_temp.logout();
 select pg_temp.login((select v from ids where k='tech1'));
 select is((select count(*)::int from public.notifications where recipient_id <> auth.uid()), 0, 'notifications strictement personnelles');
 select pg_temp.logout();
+
+-- Mode restauration : sans effet pour un utilisateur de l'API, même s'il positionne la variable
+select pg_temp.login((select v from ids where k='admin'));
+select set_config('app.restoring', 'on', true);
+insert into public.teams(code, name) values ('T_RESTORE_TEST', 'Test');
+select pg_temp.logout();
+select ok(exists(select 1 from public.audit_logs where entity = 'teams' and new_values->>'code' = 'T_RESTORE_TEST'), 'mode restauration ignoré pour un utilisateur authentifié : l''audit est écrit');
+select set_config('app.restoring', 'on', true);
+insert into public.teams(code, name) values ('T_RESTORE_TEST2', 'Test');
+select set_config('app.restoring', 'off', true);
+select ok(not exists(select 1 from public.audit_logs where entity = 'teams' and new_values->>'code' = 'T_RESTORE_TEST2'), 'mode restauration (connexion directe) : pas de doublon d''audit');
 
 select * from finish();
 rollback;
