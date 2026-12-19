@@ -263,6 +263,7 @@ export function transformV7(data: V7Export, opts: TransformOptions): TransformRe
   });
   out.push(`insert into _eq select tag_norm, id from public.equipment where site_id = (select id from _site) and status <> 'archive' on conflict do nothing;`);
   r.notes.push('Criticité, tension, courant nominal, heures de marche, jour de ronde, composants et spécifications « par défaut » de la v7 sont des valeurs calculées : elles sont conservées dans data_quality.v7_inferred et ne sont pas reprises comme données réelles.');
+  r.notes.push('La v7 complétait aussi la zone (règles sur le TAG) et traduisait la désignation (ES → FR/EN) quand elles manquaient : la localisation et les désignations importées restent à confirmer lors de la revue du référentiel.');
 
   /** Résout un texte en équipement : TAG exact, sinon clé compacte si elle est unique. */
   const resolveTag = (t: unknown): { sql: string; how: 'exact' | 'compact' | 'none' } => {

@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web:
+    name: Typage, lint, tests unitaires, build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - name: Build (clé publique fictive, aucun secret)
+        run: npm run build
+        env:
+          VITE_SUPABASE_URL: http://127.0.0.1:54321
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ci_placeholder
+          VITE_APP_ENV: CI
+      - name: Aucun secret dans le bundle
+        run: npm run check:secrets
+
+  database:
+    name: Base de données (pgTAP) et scénario bout en bout
+    runs-on: ubuntu-latest
+    env:
+      DO_NOT_TRACK: '1'
+      SUPABASE_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Démarrer Supabase local
+        run: supabase start -x studio,imgproxy,vector,logflare,supavisor,postgres-meta,edge-runtime
+      - name: Tests pgTAP (base sans jeu de démonstration)
+        run: |
+          supabase db reset --no-seed
+          supabase test db
+      - name: Scénario bout en bout (jeu de démonstration fictif)
+        run: |
+          supabase db reset
+          npm run test:e2e
+      - name: Arrêt
+        if: always()
+        run: supabase stop --no-backup

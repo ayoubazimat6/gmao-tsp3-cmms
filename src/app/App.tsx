@@ -5,24 +5,29 @@ import { Layout } from './Layout';
 import { ToastProvider, Loading } from '@/components/ui';
 import { isConfigured } from '@/lib/supabase';
 import { LoginPage, ResetPasswordPage, UpdatePasswordPage } from '@/features/auth/AuthPages';
-import { DashboardPage } from '@/features/dashboard/DashboardPage';
-import { EquipmentListPage } from '@/features/equipment/EquipmentListPage';
-import { EquipmentDetailPage } from '@/features/equipment/EquipmentDetailPage';
-import { EquipmentFormPage } from '@/features/equipment/EquipmentFormPage';
-import { WorkOrderListPage } from '@/features/work-orders/WorkOrderListPage';
-import { WorkOrderEditPage } from '@/features/work-orders/WorkOrderEditPage';
-import { WorkOrderDetailPage } from '@/features/work-orders/WorkOrderDetailPage';
-import { WorkRequestsPage } from '@/features/work-requests/WorkRequestsPage';
-import { PlanningListPage } from '@/features/planning/PlanningListPage';
-import { PlanBoardPage } from '@/features/planning/PlanBoardPage';
-import { MyTasksPage } from '@/features/technician/MyTasksPage';
-import { MyTaskDetailPage } from '@/features/technician/MyTaskDetailPage';
-import { NotificationsPage } from '@/features/notifications/NotificationsPage';
-import { UsersPage } from '@/features/admin/UsersPage';
-import { StaffPage } from '@/features/admin/StaffPage';
-import { AuditPage } from '@/features/admin/AuditPage';
-import { InventoryPage } from '@/features/inventory/InventoryPage';
-import type { ReactNode } from 'react';
+import { lazy, Suspense, type ComponentType, type ReactNode } from 'react';
+
+/** Chargement à la demande des écrans (un fichier JS par module fonctionnel). */
+function lazyNamed<M extends Record<string, unknown>>(load: () => Promise<M>, name: keyof M) {
+  return lazy(async () => ({ default: (await load())[name] as ComponentType }));
+}
+const DashboardPage = lazyNamed(() => import('@/features/dashboard/DashboardPage'), 'DashboardPage');
+const EquipmentListPage = lazyNamed(() => import('@/features/equipment/EquipmentListPage'), 'EquipmentListPage');
+const EquipmentDetailPage = lazyNamed(() => import('@/features/equipment/EquipmentDetailPage'), 'EquipmentDetailPage');
+const EquipmentFormPage = lazyNamed(() => import('@/features/equipment/EquipmentFormPage'), 'EquipmentFormPage');
+const WorkOrderListPage = lazyNamed(() => import('@/features/work-orders/WorkOrderListPage'), 'WorkOrderListPage');
+const WorkOrderEditPage = lazyNamed(() => import('@/features/work-orders/WorkOrderEditPage'), 'WorkOrderEditPage');
+const WorkOrderDetailPage = lazyNamed(() => import('@/features/work-orders/WorkOrderDetailPage'), 'WorkOrderDetailPage');
+const WorkRequestsPage = lazyNamed(() => import('@/features/work-requests/WorkRequestsPage'), 'WorkRequestsPage');
+const PlanningListPage = lazyNamed(() => import('@/features/planning/PlanningListPage'), 'PlanningListPage');
+const PlanBoardPage = lazyNamed(() => import('@/features/planning/PlanBoardPage'), 'PlanBoardPage');
+const MyTasksPage = lazyNamed(() => import('@/features/technician/MyTasksPage'), 'MyTasksPage');
+const MyTaskDetailPage = lazyNamed(() => import('@/features/technician/MyTaskDetailPage'), 'MyTaskDetailPage');
+const NotificationsPage = lazyNamed(() => import('@/features/notifications/NotificationsPage'), 'NotificationsPage');
+const UsersPage = lazyNamed(() => import('@/features/admin/UsersPage'), 'UsersPage');
+const StaffPage = lazyNamed(() => import('@/features/admin/StaffPage'), 'StaffPage');
+const AuditPage = lazyNamed(() => import('@/features/admin/AuditPage'), 'AuditPage');
+const InventoryPage = lazyNamed(() => import('@/features/inventory/InventoryPage'), 'InventoryPage');
 
 const qc = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, retry: 1, refetchOnWindowFocus: true } } });
 
@@ -50,6 +55,7 @@ export function App() {
       <ToastProvider>
         <AuthProvider>
           <BrowserRouter basename={import.meta.env.BASE_URL}>
+            <Suspense fallback={<Loading />}>
             <Routes>
               <Route path="/connexion" element={<LoginPage />} />
               <Route path="/mot-de-passe-oublie" element={<ResetPasswordPage />} />
@@ -77,6 +83,7 @@ export function App() {
                 <Route path="*" element={<div className="empty">Page introuvable.</div>} />
               </Route>
             </Routes>
+            </Suspense>
           </BrowserRouter>
         </AuthProvider>
       </ToastProvider>
