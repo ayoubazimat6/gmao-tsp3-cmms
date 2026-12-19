@@ -48,7 +48,7 @@ function Home() {
 
 export function App() {
   if (!isConfigured) {
-    return <div className="setup-missing"><h1>Configuration manquante</h1><p>Définir <code>VITE_SUPABASE_URL</code> et <code>VITE_SUPABASE_PUBLISHABLE_KEY</code> (voir <code>.env.example</code>).</p></div>;
+    return <div className="setup-missing"><h1>Configuration manquante</h1><p>Définir <code>VITE_SUPABASE_URL</code> et <code>VITE_SUPABASE_PUBLISHABLE_KEY</code> (voir <code>.env.example</code>).</p><p><small>Variables Supabase vues lors de la compilation : {__SUPABASE_ENV_NAMES__ || 'aucune'}. Après un ajout de variable, il faut redéployer.</small></p></div>;
   }
   return (
     <QueryClientProvider client={qc}>

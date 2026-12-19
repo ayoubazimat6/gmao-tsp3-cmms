@@ -11,9 +11,15 @@ import { fileURLToPath, URL } from 'node:url';
 export default defineConfig(({ mode }) => {
   // .env, .env.local… puis variables du système / de Vercel (prioritaires)
   const env: Record<string, string | undefined> = { ...loadEnv(mode, process.cwd(), ''), ...process.env };
-  const supabaseUrl = env.VITE_SUPABASE_URL || env.NEXT_PUBLIC_SUPABASE_URL || env.SUPABASE_URL || '';
-  const supabaseKey = env.VITE_SUPABASE_PUBLISHABLE_KEY || env.VITE_SUPABASE_ANON_KEY || env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
-    || env.NEXT_PUBLIC_SUPABASE_ANON_KEY || env.SUPABASE_PUBLISHABLE_KEY || env.SUPABASE_ANON_KEY || '';
+  // Noms exacts d'abord, puis toute variable se terminant par SUPABASE_URL / SUPABASE_(PUBLISHABLE|ANON)_KEY
+  // (l'intégration Vercel peut ajouter un préfixe). Jamais une variable SERVICE_ROLE / SECRET.
+  const byName = (...names: string[]) => names.map(n => env[n]).find(v => v) ?? '';
+  const bySuffix = (re: RegExp) => Object.keys(env).sort().filter(k => re.test(k) && !/SERVICE|SECRET/.test(k)).map(k => env[k]).find(v => v) ?? '';
+  const supabaseUrl = byName('VITE_SUPABASE_URL', 'NEXT_PUBLIC_SUPABASE_URL', 'SUPABASE_URL') || bySuffix(/SUPABASE_URL$/);
+  const supabaseKey = byName('VITE_SUPABASE_PUBLISHABLE_KEY', 'VITE_SUPABASE_ANON_KEY', 'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY',
+    'NEXT_PUBLIC_SUPABASE_ANON_KEY', 'SUPABASE_PUBLISHABLE_KEY', 'SUPABASE_ANON_KEY') || bySuffix(/SUPABASE_(PUBLISHABLE|ANON)_KEY$/);
+  // Diagnostic : NOMS (jamais les valeurs) des variables Supabase vues au build, affichés si la configuration manque
+  const seenNames = Object.keys(env).filter(k => /SUPABASE/.test(k)).sort();
   const looksSecret = (k: string) => {
     if (k.startsWith('sb_secret_')) return true;
     try { return JSON.parse(Buffer.from(k.split('.')[1] ?? '', 'base64url').toString()).role === 'service_role'; } catch { return false; }
@@ -24,6 +30,7 @@ export default defineConfig(({ mode }) => {
   define: {
     __SUPABASE_URL__: JSON.stringify(supabaseUrl),
     __SUPABASE_KEY__: JSON.stringify(supabaseKey),
+    __SUPABASE_ENV_NAMES__: JSON.stringify(supabaseUrl && supabaseKey ? '' : seenNames.join(', ')),
   },
   base: env.VITE_BASE_PATH || '/',
   plugins: [
